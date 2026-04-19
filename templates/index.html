@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Activity Recognizer</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px;
+           margin: 60px auto; text-align: center; background: #f4f6f9; }
+    h1   { color: #333; }
+    input[type=file] { margin: 20px 0; }
+    button { background: #4a90e2; color: white; padding: 10px 30px;
+             border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #357abd; }
+    #result { margin-top: 30px; }
+    .card   { background: white; border-radius: 8px; padding: 15px;
+              margin: 10px 0; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .bar    { height: 14px; background: #4a90e2; border-radius: 4px; margin-top: 6px; }
+    #status { color: #888; font-style: italic; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>🎬 Activity Recognizer</h1>
+  <p>Upload a short video and the model will predict the activity.</p>
+
+  <input type="file" id="videoInput" accept="video/*"/><br/>
+  <button onclick="predict()">Predict</button>
+  <p id="status"></p>
+  <div id="result"></div>
+
+  <script>
+    async function predict() {
+      const file = document.getElementById("videoInput").files[0];
+      if (!file) { alert("Please select a video first!"); return; }
+
+      document.getElementById("status").textContent = "⏳ Analyzing video...";
+      document.getElementById("result").innerHTML = "";
+
+      const form = new FormData();
+      form.append("video", file);
+
+      const res  = await fetch("/predict", { method: "POST", body: form });
+      const data = await res.json();
+
+      document.getElementById("status").textContent = "";
+
+      if (data.error) {
+        document.getElementById("result").innerHTML = `<p style="color:red">${data.error}</p>`;
+        return;
+      }
+
+      let html = "<h3>Top Predictions</h3>";
+      data.predictions.forEach((p, i) => {
+        html += `
+          <div class="card">
+            <strong>#${i+1} ${p.label}</strong> — ${p.confidence}%
+            <div class="bar" style="width:${p.confidence}%"></div>
+          </div>`;
+      });
+      document.getElementById("result").innerHTML = html;
+    }
+  </script>
+</body>
+</html>
